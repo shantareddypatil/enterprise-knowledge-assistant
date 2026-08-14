@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Enterprise Knowledge Assistant</title>
+  <style>
+    :root {
+      font-family: Inter, Segoe UI, Arial, sans-serif;
+      color: #162033;
+      background: #eef2f7;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: #eef2f7; }
+    button, input, textarea { font: inherit; }
+
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+    }
+
+    aside {
+      background: #101828;
+      color: #f8fafc;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    .brand p {
+      margin: 8px 0 0;
+      color: #b8c2d6;
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .status {
+      border: 1px solid #344054;
+      border-radius: 8px;
+      padding: 14px;
+      background: #172033;
+    }
+
+    .status strong { display: block; margin-bottom: 4px; }
+    .status span { color: #b8c2d6; font-size: 14px; }
+
+    main { padding: 24px; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .topbar h2 { margin: 0; font-size: 24px; }
+    .topbar p { margin: 4px 0 0; color: #667085; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      background: #ffffff;
+      border: 1px solid #d8dee9;
+      border-radius: 8px;
+      padding: 18px;
+      box-shadow: 0 1px 2px #10182812;
+    }
+
+    .panel h3 { margin: 0 0 14px; font-size: 18px; }
+    label { display: block; margin: 12px 0 7px; font-weight: 650; }
+
+    input, textarea {
+      width: 100%;
+      border: 1px solid #c8cfda;
+      border-radius: 6px;
+      padding: 10px 12px;
+      color: #162033;
+      background: #ffffff;
+    }
+
+    textarea {
+      min-height: 148px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    button {
+      border: 0;
+      border-radius: 6px;
+      padding: 10px 14px;
+      background: #155eef;
+      color: white;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    button.secondary { background: #344054; }
+    button.danger { background: #b42318; }
+    button:disabled {
+      cursor: not-allowed;
+      background: #c9d2e3;
+      color: #667085;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .message {
+      margin-top: 12px;
+      border-radius: 6px;
+      padding: 10px 12px;
+      background: #f2f4f7;
+      color: #344054;
+      min-height: 42px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+
+    .message.ok {
+      background: #ecfdf3;
+      color: #027a48;
+    }
+
+    .message.error {
+      background: #fef3f2;
+      color: #b42318;
+    }
+
+    .workspace {
+      display: grid;
+      gap: 16px;
+    }
+
+    .answer {
+      min-height: 124px;
+      border: 1px solid #d8dee9;
+      border-radius: 8px;
+      padding: 14px;
+      background: #f8fafc;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+
+    .context {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .chunk {
+      border-left: 3px solid #155eef;
+      background: #f8fafc;
+      padding: 10px 12px;
+      color: #475467;
+      border-radius: 4px;
+      line-height: 1.45;
+    }
+
+    .locked {
+      opacity: 0.68;
+    }
+
+    @media (max-width: 860px) {
+      .shell { grid-template-columns: 1fr; }
+      aside { min-height: auto; }
+      .grid { grid-template-columns: 1fr; }
+      main { padding: 16px; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <div class="brand">
+        <h1>Enterprise Knowledge Assistant</h1>
+        <p>Microservices RAG with Auth, Ingestion, Retrieval, LLM Gateway, and Agent.</p>
+      </div>
+
+      <div class="status">
+        <strong id="loginState">Not logged in</strong>
+        <span id="loginDetail">Sign in before using the assistant.</span>
+      </div>
+
+      <button class="secondary" type="button" onclick="health()">Check Services</button>
+      <button class="danger" type="button" onclick="logout()" id="logoutBtn" disabled>Logout</button>
+    </aside>
+
+    <main>
+      <div class="topbar">
+        <div>
+          <h2>Knowledge Console</h2>
+          <p id="gateText">Login unlocks ingestion and questions.</p>
+        </div>
+      </div>
+
+      <div class="grid">
+        <section class="panel">
+          <h3>Login</h3>
+          <label for="username">Username</label>
+          <input id="username" autocomplete="username" value="alice" />
+
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" />
+
+          <div class="actions">
+            <button type="button" onclick="login()">Login</button>
+          </div>
+          <div id="authOut" class="message">Use development credentials (see services/auth/.env.example).</div>
+        </section>
+
+        <div class="workspace">
+          <section class="panel locked" id="ingestPanel">
+            <h3>Ingest Text</h3>
+            <label for="docText">Document Text</label>
+            <textarea id="docText" disabled>Enterprise Knowledge Assistant is a microservices RAG system using FastAPI, Cohere embeddings, FAISS, BM25, and LangGraph.</textarea>
+            <div class="actions">
+              <button type="button" id="ingestBtn" onclick="ingest()" disabled>Build Index</button>
+            </div>
+            <div id="ingestOut" class="message">Locked until login succeeds.</div>
+          </section>
+
+          <section class="panel locked" id="askPanel">
+            <h3>Ask Question</h3>
+            <label for="question">Question</label>
+            <input id="question" value="What is Enterprise Knowledge Assistant?" disabled />
+            <div class="actions">
+              <button type="button" id="askBtn" onclick="ask()" disabled>Ask Agent</button>
+            </div>
+            <div id="askOut" class="message">Locked until login succeeds.</div>
+            <div id="answer" class="answer">No answer yet.</div>
+            <div id="context" class="context"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let token = "";
+    let currentUser = null;
+
+    const API = {
+      auth: "http://127.0.0.1:8001",
+      ingest: "http://127.0.0.1:8003",
+      agent: "http://127.0.0.1:8005"
+    };
+
+    function setMessage(id, text, type = "") {
+      const el = document.getElementById(id);
+      el.className = `message ${type}`.trim();
+      el.textContent = text;
+    }
+
+    function authHeaders() {
+      return {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      };
+    }
+
+    function setUnlocked(isUnlocked) {
+      ["docText", "ingestBtn", "question", "askBtn"].forEach(id => {
+        document.getElementById(id).disabled = !isUnlocked;
+      });
+      document.getElementById("logoutBtn").disabled = !isUnlocked;
+      document.getElementById("ingestPanel").classList.toggle("locked", !isUnlocked);
+      document.getElementById("askPanel").classList.toggle("locked", !isUnlocked);
+      document.getElementById("gateText").textContent = isUnlocked
+        ? "You are logged in. Build an index, then ask questions."
+        : "Login unlocks ingestion and questions.";
+    }
+
+    async function login() {
+      setMessage("authOut", "Checking credentials...");
+      const form = new URLSearchParams();
+      form.set("username", document.getElementById("username").value.trim());
+      form.set("password", document.getElementById("password").value);
+
+      try {
+        const res = await fetch(`${API.auth}/login`, { method: "POST", body: form });
+        if (!res.ok) {
+          token = "";
+          currentUser = null;
+          setUnlocked(false);
+          setMessage("authOut", "Login failed. Check username and password.", "error");
+          return;
+        }
+
+        const data = await res.json();
+        token = data.access_token;
+        const me = await fetch(`${API.auth}/me`, { headers: { "Authorization": `Bearer ${token}` } });
+        currentUser = await me.json();
+
+        document.getElementById("loginState").textContent = "Logged in";
+        document.getElementById("loginDetail").textContent = `${currentUser.username} (${currentUser.role})`;
+        setUnlocked(true);
+        setMessage("authOut", "Login successful. You can now ingest text and ask questions.", "ok");
+        setMessage("ingestOut", "Ready to build a knowledge index.", "ok");
+        setMessage("askOut", "Ready after you ingest text.", "ok");
+      } catch (error) {
+        setMessage("authOut", `Auth service error: ${error}`, "error");
+      }
+    }
+
+    function logout() {
+      token = "";
+      currentUser = null;
+      document.getElementById("loginState").textContent = "Not logged in";
+      document.getElementById("loginDetail").textContent = "Sign in before using the assistant.";
+      setUnlocked(false);
+      setMessage("authOut", "Logged out.");
+      setMessage("ingestOut", "Locked until login succeeds.");
+      setMessage("askOut", "Locked until login succeeds.");
+      document.getElementById("answer").textContent = "No answer yet.";
+      document.getElementById("context").innerHTML = "";
+    }
+
+    async function ingest() {
+      if (!token) {
+        setMessage("ingestOut", "Login required before ingestion.", "error");
+        return;
+      }
+
+      setMessage("ingestOut", "Building FAISS index...");
+      const text = document.getElementById("docText").value;
+
+      try {
+        const res = await fetch(`${API.ingest}/ingest`, {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({ text })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setMessage("ingestOut", data.detail || "Ingestion failed.", "error");
+          return;
+        }
+        setMessage("ingestOut", `Indexed ${data.chunks_indexed} chunk(s).`, "ok");
+      } catch (error) {
+        setMessage("ingestOut", `Ingestion service error: ${error}`, "error");
+      }
+    }
+
+    async function ask() {
+      if (!token) {
+        setMessage("askOut", "Login required before asking questions.", "error");
+        return;
+      }
+
+      setMessage("askOut", "Agent is retrieving context and generating...");
+      document.getElementById("answer").textContent = "Working...";
+      document.getElementById("context").innerHTML = "";
+
+      try {
+        const query = document.getElementById("question").value;
+        const res = await fetch(`${API.agent}/ask`, {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({ query })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setMessage("askOut", data.detail || "Agent failed.", "error");
+          document.getElementById("answer").textContent = "No answer.";
+          return;
+        }
+
+        setMessage("askOut", "Answer generated.", "ok");
+        document.getElementById("answer").textContent = data.answer;
+        document.getElementById("context").innerHTML = data.context
+          .map((chunk, index) => `<div class="chunk"><strong>Context ${index + 1}</strong><br>${escapeHtml(chunk)}</div>`)
+          .join("");
+      } catch (error) {
+        setMessage("askOut", `Agent service error: ${error}`, "error");
+      }
+    }
+
+    async function health() {
+      const ports = [8001, 8002, 8003, 8004, 8005];
+      const results = await Promise.all(ports.map(async port => {
+        try {
+          const res = await fetch(`http://127.0.0.1:${port}/health`);
+          return `${port}: ${res.ok ? "ok" : "error"}`;
+        } catch {
+          return `${port}: offline`;
+        }
+      }));
+      setMessage("authOut", results.join("\n"));
+    }
+
+    function escapeHtml(value) {
+      return value
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    setUnlocked(false);
+  </script>
+</body>
+</html>
