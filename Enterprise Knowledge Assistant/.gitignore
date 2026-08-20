@@ -6,4 +6,3 @@ __pycache__/
 *.pdf
 services/ingestion/faiss_index/
 tmp/
-*.pdf
